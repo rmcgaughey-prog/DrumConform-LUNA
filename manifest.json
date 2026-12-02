@@ -1,0 +1,26 @@
+{
+    "package_name": "DrumConform",
+    "id": "com.rmcg.drumconform",
+    "title": "DrumConform",
+    "manufacturer": "R-McG",
+    "version": "0.5.2",
+    "description": "DrumConform brings precise multitrack drum quantizing to LUNA. Align drums to the session grid, MIDI timing, or extracted grooves while preserving timing relationships between microphones. Adjustable Strength retains the human feel, while automatic smoothing, click repair tools, and comparison playlists help you refine and audition every edit.",
+    "sdk_version": "3.1.2",
+    "min_luna_version": "3.1.2",
+    "engines": [
+        "luna"
+    ],
+    "html": "index.html",
+    "icon": "icon.png",
+    "target": "window",
+    "floating": true,
+    "show_with_session": true,
+    "width": 870,
+    "height": 680,
+    "categories": [
+        "Editing",
+        "MIDI",
+        "Mixing & Mastering"
+    ],
+    "screenshot": "screenshot.png"
+}
