@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DrumConform · Multi-Track Drum Quantizer for LUNA</title>
+  <link rel="icon" type="image/png" href="assets/drumconform-icon.png">
+  <link rel="stylesheet" href="luna-tokens.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-ui-style="luna">
+<div class="shell">
+  <header class="titlebar">
+    <div class="brand">
+      <img src="assets/drumconform-icon.png" alt="" class="brand-icon" width="72" height="72">
+      <div>
+        <h1>DrumConform</h1>
+        <p>Multi-Track Drum Quantizer for LUNA</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="brand-tools"><p class="manufacturer">R-McG</p><button id="undo-edit" type="button" disabled>Undo</button><button id="redo-edit" type="button" disabled>Redo</button><button id="layout-mode" type="button" aria-pressed="false">Compact mode</button><button id="tips" type="button" aria-pressed="true">Tips</button></div>
+      <div class="session"><span id="connection-dot" aria-hidden="true"></span><span id="session-name">Connecting to LUNA</span><span class="version">0.6.0</span></div>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar">
+      <nav id="step-nav" aria-label="Drum conform steps">
+        <button type="button" data-step="1"><span>1. Select drums</span><small id="step-summary-1">Select a range in LUNA</small></button>
+        <button type="button" data-step="2" disabled><span>2. Find hits</span><small id="step-summary-2">Capture drums first</small></button>
+        <button type="button" data-step="3" disabled><span>3. Choose timing</span><small id="step-summary-3">Detect hits first</small></button>
+        <button type="button" data-step="4" disabled><span>4. Write section</span><small id="step-summary-4">Review the target first</small></button>
+        <button type="button" data-step="5" disabled><span>5. Listen and repair</span><small id="step-summary-5">Create the edited pass first</small></button>
+      </nav>
+      <div class="section-actions"><button id="start-new-section" type="button" class="wide">Start new section</button></div>
+      <section class="source-section" data-panel="1">
+        <h2 id="capture-title">1. Select your drums</h2>
+        <p class="instruction" id="capture-instruction">In LUNA, select a time range across every drum mic, including overheads and rooms. Start on a bar line.</p>
+        <p class="hint">Work on a verse, chorus or 16-, 32- or 64-bar section. Split at tempo changes when useful; a whole-song pass is optional. Leave audio around the range for edit handles.</p>
+        <button class="wide" id="capture" type="button" disabled>Capture selection</button>
+        <p id="selection-info" class="hint">No drums captured yet.</p>
+        <p id="sample-rate-notice" class="hint" role="status" hidden></p>
+      </section>
+      <section class="detect-section settings" data-panel="2">
+        <h2>2. Find the hits</h2>
+        <p class="instruction">Guides locate the hits. All captured mics follow their timing.</p>
+        <p id="guide-summary" class="hint" hidden></p>
+        <details id="guide-panel"><summary>Change guide tracks</summary>
+          <p class="hint">Start with Kick In and Snare Top. Add toms for fills, or hi-hat if its independent rhythm needs correction.</p>
+          <div class="guide-actions">
+            <button id="guide-auto" type="button" disabled>Auto guides</button>
+            <button id="guide-selected" type="button" disabled>Use LUNA selection</button>
+          </div>
+          <div id="tracks" class="tracks"></div>
+        </details>
+        <label class="setting"><span>Sensitivity</span><span><input id="sensitivity" type="number" min="0" max="100" value="55"> %</span></label>
+        <p class="hint">Raise for quieter hits; lower to reject bleed. Click Detect hits again after adjusting.</p>
+        <button class="wide" id="analyze" type="button" disabled>Detect hits</button>
+        <p class="hint" id="detection-help">Then inspect the markers. Turn off false triggers or add missing hits in Edit preview.</p>
+      </section>
+      <section class="settings target-section" data-panel="3">
+        <h2>3. Choose the timing</h2>
+        <label class="target-label" for="target-kind">What should the drums follow?</label>
+        <select id="target-kind">
+          <option value="grid">Session grid</option>
+          <option value="midi">Selected MIDI clip</option>
+          <option value="groove">MIDI or groove file</option>
+          <option value="reference">Another audio performance</option>
+        </select>
+        <div id="target-grid" class="target-choice">
+          <p class="hint">Follow the session tempo map at this division.</p>
+          <label class="setting"><span>Grid</span><select id="grid">
+            <option value="4">1/4</option><option value="8">1/8</option>
+            <option value="16" selected>1/16</option><option value="24">1/16 triplet</option><option value="32">1/32</option>
+          </select></label>
+          <button id="clear-groove" type="button">Use grid</button>
+        </div>
+        <div id="target-midi" class="target-choice" hidden>
+          <p class="hint">Select one MIDI clip in LUNA, then read its note starts as the target.</p>
+          <button id="use-midi" type="button" disabled>Use selected MIDI</button>
+        </div>
+        <div id="target-groove" class="target-choice" hidden>
+          <label class="file-button">Open groove or MIDI<input id="groove-file" type="file" accept=".json,.mid,.midi"></label>
+          <button id="groove-text" type="button" aria-controls="groove-dialog" aria-expanded="false">Copy or paste groove</button>
+        </div>
+        <div id="target-reference" class="target-choice" hidden>
+          <p class="hint">First capture and detect a reference phrase. Then capture the drums you want to edit. Creating the reference groove does not edit audio.</p>
+          <button id="start-reference" type="button">Capture a reference groove</button>
+          <button id="cancel-reference" type="button" hidden>Cancel reference capture</button>
+        </div>
+        <p id="groove-display" class="hint">Target is the session grid.</p>
+        <label class="setting"><span>Strength</span><span><input id="strength" type="number" min="0" max="100" value="60"> %</span></label>
+        <p class="hint">30% gently tightens timing. 90% keeps some feel. 100% requests full alignment.</p>
+        <div class="strength-tools"><span id="strength-mode" class="hint">Starting value</span><button id="strength-auto" type="button" disabled>Suggest strength</button></div>
+        <details id="advanced-panel"><summary>Adjust conform settings</summary>
+          <label class="setting"><span>Capture range</span><span><input id="capture-range" type="number" min="1" max="100" value="100"> %</span></label>
+          <label class="setting"><span>Lead-in</span><span><input id="pad" type="number" min="0" max="40" step="0.1" value="5"> ms</span></label>
+          <label class="setting"><span>Crossfade</span><span><input id="fade" type="number" min="0" max="30" step="0.1" value="5"> ms</span></label>
+          <label class="setting"><span>Join smoothing</span><select id="join-mode"><option value="auto" selected>Auto</option><option value="manual">Manual</option></select></label>
+          <p id="join-mode-help" class="hint"></p>
+          <p class="hint drag-hint">Drag values up or down, or type.</p>
+          <button id="defaults" type="button">Reset defaults</button>
+        </details>
+        <details id="groove-panel"><summary>Groove tools</summary>
+          <p class="hint">Save a loaded groove or use the reviewed hits as a reusable reference.</p>
+          <div class="button-grid"><button id="extract" type="button" disabled>Use detected hits</button><button id="save-groove" type="button" disabled>Save in session</button><button id="midi-out" type="button" disabled>Apply to MIDI copy</button></div>
+        </details>
+      </section>
+      <section data-panel="4" class="review-section">
+        <h2>4. Write this section</h2>
+        <p class="instruction">Check this pass before writing to LUNA.</p>
+        <dl id="pass-summary"></dl><p id="section-output-note" class="hint" role="status"></p>
+        <p class="hint">Original stays available. Untouched sections are added to matching Strength playlists such as DC-50, DC-75 and DC-100. An overlapping or unverified destination creates a numbered alternative; existing edits are never replaced.</p>
+      </section>
+      <section data-panel="5" class="listen-section">
+        <h2>5. Listen and repair</h2>
+        <p class="instruction" id="pass-complete">Your edited playlists are ready.</p>
+        <p class="hint">Play in LUNA. Mark click finds a nearby join. Repairs update the same playlists.</p>
+        <p class="hint">Compare by switching the drum tracks to Original in LUNA. Return to the DrumConform pass before repairing.</p>
+        <button id="revise-pass" type="button">Compare another strength</button>
+        <p class="hint">Same section: write a pass at each Strength you want to compare. Switch the same drum mic group together between DC-50, DC-75 and DC-100 in LUNA. A section not yet written on that playlist may still play its original audio.</p>
+        <p class="hint">Next section: click Start new section, then select and capture the next range. Existing edits stay in LUNA.</p>
+      </section>
+    </aside>
+    <main>
+      <section class="preview">
+        <div class="workflow-bar"><div><p id="step-position" class="eyebrow">Step 1 of 5</p><h2 id="workflow-title">Select drums</h2><p id="workflow-next" class="hint" role="status">Select all drum mics and a time range in LUNA, then Capture selection.</p></div><button id="workflow-help" type="button" aria-controls="workflow-dialog" aria-expanded="false">How to use</button></div>
+        <div id="revision-banner" hidden><p class="hint">You are preparing a new pass. The current LUNA playlists stay as they are until Apply.</p><button id="return-pass" type="button">Return to current pass</button></div>
+        <button id="reference-cancel-top" type="button" hidden>Cancel reference capture</button><p id="workflow-blocker" class="requirement" role="status"></p><button id="edit-existing-pass" type="button" hidden>Revise timing for a new pass</button>
+        <div id="setup-explainer"><h3>Keep the whole kit together</h3><p>Select all drum microphones for the edit group. The guides you choose next only locate the hits.</p><p>Start with a short 4- or 8-bar phrase. Check that the session tempo map represents the timing you want to follow.</p><p>Capture reads the selection. LUNA audio changes only when you create the edited playlists.</p></div>
+        <div class="heading"><h2>Edit preview</h2><strong id="active-target" class="active-target">Following the session grid</strong></div>
+        <p class="hint" id="stats">No selection captured</p>
+        <section id="listen-panel" class="join-review" aria-labelledby="join-title">
+          <div class="heading review-heading"><h3 id="join-title">Listen and repair</h3>
+            <div class="listen-actions">
+              <button id="mark-join" type="button" disabled>Mark click</button>
+              <button id="loop-join" type="button" disabled>Loop join</button>
+            </div>
+          </div>
+          <p id="listen-info" class="hint">While listening in LUNA, mark a click to find nearby joins.</p>
+          <div id="join-controls" hidden>
+            <label>Repair <select id="repair-scope"><option value="all">All mics linked</option></select></label>
+            <fieldset id="repair-mics" hidden><legend>Choose repair mics</legend><div id="repair-mic-list"></div><button id="repair-use-selection" type="button">Use LUNA selection</button></fieldset>
+            <label>Nearby join <select id="join-picker"></select></label>
+            <label>Fade <input id="local-fade" type="number" min="0" max="30" step="0.01" inputmode="decimal"> ms</label>
+            <label>Cut offset <input id="local-cut" type="number" min="-10" max="10" step="0.5" value="0"> ms</label>
+            <button id="cut-earlier" type="button">5 ms earlier</button>
+            <button id="cut-later" type="button">5 ms later</button>
+            <button id="reset-join" type="button">Reset join</button>
+            <div class="listen-actions">
+              <button id="suggest-repair" type="button">Find repair</button>
+              <button id="apply-repair" type="button">Apply repair</button>
+              <button id="apply-repair-loop" type="button">Apply repair and loop</button>
+            </div>
+        <canvas id="repair-wave" height="148" aria-label="Current and proposed audio around the selected cut" hidden></canvas>
+        <p id="repair-legend" class="hint" hidden>White · current cut &nbsp; Yellow · proposed cut and fade</p>
+            <p id="fade-note" class="hint"></p>
+          </div>
+          <details id="analysis-panel"><summary>Join analysis</summary>
+            <button id="review-joins" type="button" disabled>Analyze joins</button>
+            <p id="join-summary" class="hint" aria-live="polite">Detect hits to check for risky edits.</p>
+            <ul id="join-warnings" hidden></ul>
+          </details>
+        </section>
+        <div class="wave-box" id="wave-box">
+          <canvas id="wave" aria-label="Guide waveforms with detected hits and conform positions"></canvas>
+          <span id="wave-empty">Load a guide recording to preview its transients.</span>
+        </div>
+        <div class="preview-tools">
+          <div class="zoom-tools" aria-label="Waveform zoom">
+            <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out" disabled>−</button>
+            <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in" disabled>+</button>
+            <button id="zoom-fit" type="button" disabled>Fit</button>
+            <span id="zoom-span" class="hint"></span>
+          </div>
+          <button id="add-hit" type="button" disabled>Add hit</button>
+        </div>
+        <div class="pan-row">
+          <input id="wave-pan" type="range" min="0" max="1000" value="0" aria-label="Pan waveform" disabled>
+          <span class="legend"><i></i> Detected hit <i></i> Target</span>
+        </div>
+        <details id="hit-panel"><summary>Hit list</summary>
+        <div class="table-wrap" tabindex="0" aria-label="Detected hit list">
+          <table>
+            <thead><tr><th scope="col">Use</th><th scope="col">Hit (ms)</th><th scope="col">Guide</th><th scope="col">Move (ms)</th><th scope="col">Target</th></tr></thead>
+            <tbody id="hits"></tbody>
+          </table>
+          <p id="table-empty" class="hint">Detected hits will appear here. Edit a hit time or turn it off before applying.</p>
+        </div>
+        </details>
+      </section>
+      <footer>
+        <div class="footer-status">
+          <p id="message" role="status" aria-live="polite">Ready when a LUNA session is open.</p>
+          <div id="apply-progress" class="apply-progress" hidden>
+            <progress id="apply-counter" aria-label="Current apply stage"></progress>
+            <span id="apply-elapsed" class="hint"></span>
+          </div>
+          <ul id="issues" hidden></ul>
+        </div>
+        <div class="flow-actions"><button id="next-section" type="button" hidden>Start new section</button><button id="compare-strength" type="button" hidden>Compare strengths</button><button id="compact-review" type="button" hidden>Review timing target</button><button id="flow-back" type="button" hidden>Back</button><button id="flow-next" type="button" disabled>Continue</button><button id="apply" type="button" disabled hidden>Create DrumConform playlists</button></div>
+      </footer>
+    </main>
+  </div>
+</div>
+<section id="workflow-dialog" class="inline-panel" aria-labelledby="help-title" hidden>
+    <h2 id="help-title">Your first drum conform</h2>
+    <ol class="workflow-steps">
+      <li><strong>Capture.</strong> In LUNA, select a short range starting on a bar line across every drum mic. Capture selection reads their session audio. Original is used as the source when you start from a DC playlist, so each Strength is calculated from the original playing.</li>
+      <li><strong>Detect.</strong> Kick In and Snare Top are good starting guides. Add toms for fills or hi-hat when its independent playing needs correction. Guides define hit timing. Every captured mic follows the edits. Detect hits, then zoom in to check the markers.</li>
+      <li><strong>Choose a target.</strong> Choose Session grid, Selected MIDI clip, MIDI or groove file, or Another audio performance. The reference performance has its own capture and detection path. Continue to review accepts the visible target and Strength. Strength controls the amount of correction. Try 30% for a gentle nudge or 90% for tighter timing. The suggested value is a starting point.</li>
+      <li><strong>Apply and listen.</strong> Create DrumConform playlists keeps Original and creates a DC pass named after Strength, such as DC-60 or DC-100. The app then opens Listen and repair. Wait for the completion message, then play in LUNA. Auto checks each mic for cleaner cuts and fades before writing. Compare with Original through the same mix.</li>
+    </ol>
+    <details open><summary>If you hear a click</summary>
+      <p>Mark click while playing, or stop and place LUNA’s playhead near it before marking. Choose the Nearby join and Loop join to isolate the edit.</p>
+      <p>Keep All mics linked to start. Choose mics lets you repair several checked tracks together. Try Find repair and inspect Current and Proposed. If an extra piece of an attack sits before the cut, try 5 ms earlier. Negative Cut offset means earlier. Increase Fade for a rough transition, but a longer fade can leave an unwanted attack fragment in place.</p>
+      <p>Changing a value stages a preview. Apply repair commits it with playback stopped. Apply repair and loop commits and plays the spot through LUNA. Both edit the same playlists. Undo and Redo let you compare. Listen with the full kit after repairing individual mics.</p>
+    </details>
+    <details><summary>What Auto checks</summary>
+      <p>Auto starts with the Lead-in and Crossfade values, then compares cuts up to 10 ms earlier or later, together with alternate fades. It checks every captured mic, protects reviewed hits and available audio, and keeps one shared cut and timing move for the group.</p>
+      <p>This is an analysis of the original audio and predicted linear crossfades. Mixer plug-ins and the final mix are outside that check. A clean analysis is a prediction. Audition the result in LUNA. Join analysis lists adjustments and any remaining flagged joins.</p>
+    </details>
+    <details open><summary>Sections and Strength comparisons</summary><p>Work on a verse, chorus or 16-, 32- or 64-bar section. Start new section returns to step 1 without removing LUNA edits. Capture the next range, detect its hits and review its timing target. Settings stay available. Work around tempo changes as needed; processing the whole song is optional.</p><p>For the same section, choose Compare another strength, set an amount such as 50%, 75% or 100%, review and Apply. Switch the same drum mic group together between the DC playlists in LUNA to compare the feel. New, untouched sections can be added to the existing matching Strength playlist. Repeating an already edited section creates a numbered alternative rather than overwriting it.</p></details>
+    <p class="hint">Guided mode opens one stage at a time. Compact mode shows the controls together; both require capture, detection and target review. Tips explains controls on hover or keyboard focus and starts on. Undo history here lasts for this capture and clears when you start a new section, recapture or reload. Compare another strength prepares a fresh pass while keeping earlier comparisons. LUNA saves session edits automatically; there is no manual Save step.</p>
+    <div class="dialog-actions"><button type="button" data-panel-close="workflow-dialog">Back to drums</button></div>
+</section>
+<section id="groove-dialog" class="inline-panel" aria-labelledby="groove-heading" hidden>
+    <h2 id="groove-heading">Copy or paste a DrumConform groove</h2>
+    <label for="groove-json" class="hint">Groove data</label>
+    <textarea id="groove-json" rows="9" spellcheck="false"></textarea>
+    <div class="dialog-actions">
+      <button id="load-groove-text" type="button">Load pasted groove</button>
+      <button type="button" data-panel-close="groove-dialog">Close</button>
+    </div>
+</section>
+<script src="vendor/luna.global.js"></script>
+<script src="logic.js"></script>
+<script src="host.js"></script>
+<div id="feature-tip" role="tooltip" hidden></div>
+<script src="tips.js"></script>
+<script src="workflow.js"></script>
+<script src="presentation.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

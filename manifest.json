@@ -1,0 +1,26 @@
+{
+    "package_name": "DrumConform",
+    "id": "com.rmcg.drumconform",
+    "title": "DrumConform",
+    "manufacturer": "R-McG",
+    "version": "0.6.0",
+    "description": "Tighten live drums in LUNA. Move every mic together to preserve phase relationships, then dial in the feel with Strength. Follow the grid, MIDI or an extracted groove, compare playlists, and smooth or repair rough edits without leaving your session.",
+    "sdk_version": "3.1.2",
+    "min_luna_version": "3.1.2",
+    "engines": [
+        "luna"
+    ],
+    "html": "index.html",
+    "icon": "icon.png",
+    "screenshot": "screenshot.png",
+    "target": "window",
+    "floating": true,
+    "show_with_session": true,
+    "width": 960,
+    "height": 720,
+    "categories": [
+        "Editing",
+        "MIDI",
+        "Mixing & Mastering"
+    ]
+}
